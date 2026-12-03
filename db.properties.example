@@ -1,0 +1,5 @@
+# Salin file ini menjadi db.properties lalu sesuaikan.
+# File db.properties TIDAK boleh di-commit (sudah ada di .gitignore).
+db.url=jdbc:mysql://localhost:3306/roda_prima?useSSL=false&serverTimezone=Asia/Jakarta
+db.user=root
+db.password=
