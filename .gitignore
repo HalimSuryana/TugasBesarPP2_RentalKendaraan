@@ -1,0 +1,22 @@
+# Build
+bin/
+build/
+dist/
+out/
+*.class
+
+# IDE
+.idea/
+*.iml
+nbproject/private/
+.vscode/
+.classpath
+.project
+.settings/
+
+# Konfigurasi berisi kata sandi (JANGAN di-commit)
+db.properties
+
+# OS
+.DS_Store
+Thumbs.db
