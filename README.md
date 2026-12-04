@@ -4,10 +4,10 @@ Proyek Akhir IF21W0508 Praktikum Pemrograman II - Kelompok 4
 
 | Nama | NIM | GitHub |
 | --- | --- | --- |
-| Halim | [NIM] | [username] |
-| Fadli | [NIM] | [username] |
-| Ega | [NIM] | [username] |
-| Zildan | [NIM] | [username] |
+| Halim Suryana | [243040051] | [halimsuryana] |
+| Fadli | [243040042] | [Fadlimnata] |
+| Ega | [243040057] | [egamahendra123] |
+| Zildan | [243040065] | [zildanmajidaminuddin] |
 
 ## Deskripsi kasus
 Aplikasi desktop untuk mengelola penyewaan kendaraan. Dua peran: Admin dan Petugas.
@@ -17,8 +17,8 @@ Empat proses saling terkait: pendaftaran pelanggan, penyewaan, pengembalian, dan
 | Komponen | Versi |
 | --- | --- |
 | JDK | [isi, mis. 21] |
-| IDE | [isi, mis. NetBeans] |
-| Laragon | [isi] |
+| IDE | [isi, mis. Visual Studio Code] |
+| Laragon | [6.0] |
 | MySQL | [isi] |
 | MySQL Connector/J | [isi] |
 
