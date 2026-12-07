@@ -17,7 +17,7 @@ Empat proses saling terkait: pendaftaran pelanggan, penyewaan, pengembalian, dan
 | Komponen | Versi |
 | --- | --- |
 | JDK | [isi, mis. 21] |
-| IDE | [isi, mis. NetBeans] |
+| IDE | [isi, mis. Visual Studio Code] |
 | Laragon | [isi] |
 | MySQL | [isi] |
 | MySQL Connector/J | [isi] |

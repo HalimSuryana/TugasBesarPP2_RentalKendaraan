@@ -1,0 +1,6 @@
+Isi file ini dengan hasil dua perintah berikut (jalankan di folder repo, saat akan mengumpulkan):
+
+  git log --pretty=format:"%h %an %ad %s" --date=short > riwayat_repo.txt
+  git shortlog -sn
+
+Link GitHub: https://github.com/HalimSuryana/TugasBesarPP2_RentalKendaraan
