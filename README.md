@@ -5,7 +5,7 @@ Proyek Akhir IF21W0508 Praktikum Pemrograman II - Kelompok 4
 | Nama | NIM | GitHub |
 | Halim Suryana | [243040051] | [halimsuryana] |
 | Fadli | [243040042] | [Fadlimnata] | Berhasil menjalankan aplikasi dan login admin |
-| Ega | [243040057] | [egamahendra123] |
+| Ega | [243040057] | [egamahendra123] |	B-09 Setup lokal, clone repository, konfigurasi database, menjalankan aplikasi, dan commit pertama
 | Zildan | [243040065] | [zildanmajidaminuddin] |
 
 ## Deskripsi kasus
