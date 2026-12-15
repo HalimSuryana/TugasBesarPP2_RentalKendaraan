@@ -23,7 +23,10 @@ public class MainFrame extends JFrame {
 
     private final Pengguna pengguna;
     private final CardLayout cardLayout = new CardLayout();
+
+    // Area konten utama aplikasi
     private final JPanel konten = new JPanel(cardLayout);
+
     private final Map<String, RoundedButton> tombolMenu = new LinkedHashMap<>();
 
     // Menyimpan panel yang sudah didaftarkan
@@ -32,23 +35,18 @@ public class MainFrame extends JFrame {
     // Mendaftarkan panel ke area konten utama
     public void daftarPanel(String nama, JPanel panel) {
 
-        // Jika panel dengan nama yang sama sudah ada,
-        // hapus panel sebelumnya terlebih dahulu
-        JPanel panelLama = panelTerdaftar.get(nama);
+        JPanel panelLama = panelTerdaftar.put(nama, panel);
 
         if (panelLama != null) {
             konten.remove(panelLama);
         }
 
-        // Simpan dan tambahkan panel baru
-        panelTerdaftar.put(nama, panel);
         konten.add(panel, nama);
 
         konten.revalidate();
         konten.repaint();
     }
 
-    // Menampilkan panel berdasarkan nama
     public void tampilkanPanel(String nama) {
         tampilkan(nama);
     }
@@ -69,15 +67,22 @@ public class MainFrame extends JFrame {
         add(konten, BorderLayout.CENTER);
 
         // Daftarkan panel tiap menu.
-        // PanelSementara digunakan sampai modul masing-masing selesai.
+        // Panel Kendaraan menggunakan PanelKendaraan.
         for (String menu : pengguna.getMenuDiizinkan()) {
 
-            daftarPanel(
-                menu,
-                menu.equals("Dashboard")
-                    ? buatDashboard()
-                    : new PanelSementara(menu)
-            );
+            if (menu.equalsIgnoreCase("Dashboard")) {
+
+                daftarPanel(menu, buatDashboard());
+
+            } else if (menu.equalsIgnoreCase("Kendaraan")
+                    || menu.equalsIgnoreCase("Data Kendaraan")) {
+
+                daftarPanel(menu, new PanelKendaraan());
+
+            } else {
+
+                daftarPanel(menu, new PanelSementara(menu));
+            }
         }
 
         tampilkan("Dashboard");
