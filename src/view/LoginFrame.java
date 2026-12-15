@@ -10,6 +10,7 @@ import java.awt.Insets;
 import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
@@ -17,6 +18,7 @@ import javax.swing.SwingWorker;
 import javax.swing.border.Border;
 import model.Pengguna;
 import util.Theme;
+import util.Validator;
 
 /** Halaman login (F1). Query dijalankan lewat SwingWorker agar UI tidak membeku. */
 public class LoginFrame extends JFrame {
@@ -117,6 +119,12 @@ public class LoginFrame extends JFrame {
             lblPesan.setText("Username dan kata sandi wajib diisi.");
             return;
         }
+        if (!Validator.wajibDiisi(txtUsername.getText())) {
+    JOptionPane.showMessageDialog(
+        this, "Username wajib diisi!"
+    );
+    return;
+}
         lblPesan.setText(" ");
         btnMasuk.setEnabled(false);
         btnMasuk.setText("Memeriksa...");
@@ -149,4 +157,5 @@ public class LoginFrame extends JFrame {
             }
         }.execute();
     }
+    
 }
