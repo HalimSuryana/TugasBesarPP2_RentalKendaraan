@@ -68,6 +68,8 @@ public class MainFrame extends JFrame {
 
         // Daftarkan panel tiap menu.
         // Panel Kendaraan menggunakan PanelKendaraan.
+
+        // Daftarkan panel setiap menu.
         for (String menu : pengguna.getMenuDiizinkan()) {
 
             if (menu.equalsIgnoreCase("Dashboard")) {
@@ -79,6 +81,11 @@ public class MainFrame extends JFrame {
 
                 daftarPanel(menu, new PanelKendaraan());
 
+            } else if (menu.equalsIgnoreCase("Pelanggan")
+                    || menu.equalsIgnoreCase("Data Pelanggan")) {
+
+                daftarPanel(menu, new PanelPelanggan());
+
             } else {
 
                 daftarPanel(menu, new PanelSementara(menu));
@@ -86,6 +93,7 @@ public class MainFrame extends JFrame {
         }
 
         tampilkan("Dashboard");
+
     }
 
     private JPanel buatSidebar() {
