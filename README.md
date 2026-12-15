@@ -36,3 +36,55 @@ Empat proses saling terkait: pendaftaran pelanggan, penyewaan, pengembalian, dan
 
 ## Struktur paket
 `model` (kelas data), `dao` (akses data, PreparedStatement), `view` (Swing), `util` (koneksi, tema, hash), `report` (laporan, dibuat nanti).
+## Panduan Integrasi Panel Anggota
+
+Setiap anggota kelompok yang membuat modul atau halaman baru wajib mendaftarkan panelnya ke dalam `MainFrame.java`.
+
+Tujuannya agar halaman yang dibuat dapat ditampilkan melalui sistem navigasi aplikasi menggunakan `CardLayout`.
+
+### 1. Membuat panel
+
+Buat file Java sesuai modul masing-masing di dalam folder `src/view`.
+
+Contoh:
+- `PanelKendaraan.java`
+- `PanelPelanggan.java`
+
+### 2. Mendaftarkan panel
+
+Gunakan method `daftarPanel()` untuk mendaftarkan panel ke dalam aplikasi.
+
+Contoh kode:
+
+```java
+daftarPanel("kendaraan", new PanelKendaraan());
+daftarPanel("pelanggan", new PanelPelanggan());
+```
+
+Keterangan:
+- `"kendaraan"` adalah nama identitas panel.
+- `new PanelKendaraan()` adalah objek halaman kendaraan.
+- `"pelanggan"` adalah nama identitas panel.
+- `new PanelPelanggan()` adalah objek halaman pelanggan.
+
+### 3. Menampilkan panel
+
+Untuk menampilkan halaman yang sudah didaftarkan, gunakan:
+
+```java
+tampilkanPanel("kendaraan");
+```
+
+atau:
+
+```java
+tampilkanPanel("pelanggan");
+```
+
+### 4. Ketentuan integrasi
+
+1. Setiap anggota bertanggung jawab membuat panel sesuai modulnya.
+2. Semua panel diletakkan di package `view`.
+3. Nama panel harus unik.
+4. Panel harus didaftarkan sebelum ditampilkan.
+5. Integrasi dilakukan melalui `MainFrame.java` agar struktur aplikasi tetap terorganisasi.
