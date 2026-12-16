@@ -9,6 +9,8 @@ public interface KendaraanDAO {
 
     List<Kendaraan> ambilSemua() throws SQLException;
 
+    List<Kendaraan> ambilTersedia() throws SQLException;
+
     boolean tambah(Kendaraan kendaraan) throws SQLException;
 
     boolean ubah(Kendaraan kendaraan) throws SQLException;

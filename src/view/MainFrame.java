@@ -35,12 +35,10 @@ public class MainFrame extends JFrame {
     private final JPanel konten = new JPanel(cardLayout);
 
     // Menyimpan tombol menu sidebar
-    private final Map<String, RoundedButton> tombolMenu =
-            new LinkedHashMap<>();
+    private final Map<String, RoundedButton> tombolMenu = new LinkedHashMap<>();
 
     // Menyimpan panel yang sudah didaftarkan
-    private final Map<String, JPanel> panelTerdaftar =
-            new LinkedHashMap<>();
+    private final Map<String, JPanel> panelTerdaftar = new LinkedHashMap<>();
 
     // Mendaftarkan panel ke area konten utama
     public void daftarPanel(String nama, JPanel panel) {
@@ -99,6 +97,10 @@ public class MainFrame extends JFrame {
 
                 daftarPanel(menu, new PanelPelanggan());
 
+            } else if (menu.equalsIgnoreCase("Servis")) {
+
+                daftarPanel(menu, new PanelServis());
+
             } else {
 
                 daftarPanel(menu, new PanelSementara(menu));
@@ -119,8 +121,7 @@ public class MainFrame extends JFrame {
         s.setLayout(new BoxLayout(s, BoxLayout.Y_AXIS));
 
         s.setBorder(
-                BorderFactory.createEmptyBorder(20, 14, 16, 14)
-        );
+                BorderFactory.createEmptyBorder(20, 14, 16, 14));
 
         // Logo aplikasi
         JLabel logo = new JLabel("Roda Prima");
@@ -139,14 +140,12 @@ public class MainFrame extends JFrame {
                     menu,
                     Theme.NAVY,
                     Theme.NAVY_SOFT,
-                    Theme.SIDEBAR_TEXT
-            );
+                    Theme.SIDEBAR_TEXT);
 
             b.setHorizontalAlignment(JButton.LEFT);
 
             b.setMaximumSize(
-                    new Dimension(Integer.MAX_VALUE, 38)
-            );
+                    new Dimension(Integer.MAX_VALUE, 38));
 
             b.setAlignmentX(LEFT_ALIGNMENT);
 
@@ -176,12 +175,10 @@ public class MainFrame extends JFrame {
                 "Keluar",
                 Theme.NAVY_SOFT,
                 Theme.AMBER,
-                Theme.WHITE
-        );
+                Theme.WHITE);
 
         keluar.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 36)
-        );
+                new Dimension(Integer.MAX_VALUE, 36));
 
         keluar.addActionListener(e -> keluar());
 
@@ -203,6 +200,19 @@ public class MainFrame extends JFrame {
 
         cardLayout.show(konten, menu);
 
+JPanel panel = panelTerdaftar.get(menu);
+
+if (panel instanceof PanelServis) {
+
+    ((PanelServis) panel).muatData();
+
+} else if (panel instanceof PanelKendaraan) {
+
+    ((PanelKendaraan) panel).muatData();
+}
+
+// Mengatur tampilan tombol menu aktif
+
         // Mengatur tampilan tombol menu aktif
         tombolMenu.forEach((nm, b) -> {
 
@@ -211,8 +221,7 @@ public class MainFrame extends JFrame {
             b.setAktif(aktif);
 
             b.setForeground(
-                    aktif ? Theme.NAVY : Theme.SIDEBAR_TEXT
-            );
+                    aktif ? Theme.NAVY : Theme.SIDEBAR_TEXT);
         });
     }
 
@@ -224,12 +233,10 @@ public class MainFrame extends JFrame {
         p.setBackground(Theme.CREAM);
 
         p.setBorder(
-                BorderFactory.createEmptyBorder(24, 28, 24, 28)
-        );
+                BorderFactory.createEmptyBorder(24, 28, 24, 28));
 
         JLabel judul = new JLabel(
-                "Halo, " + pengguna.getNamaLengkap()
-        );
+                "Halo, " + pengguna.getNamaLengkap());
 
         judul.setFont(Theme.FONT_TITLE);
         judul.setForeground(Theme.TEXT);
@@ -238,14 +245,12 @@ public class MainFrame extends JFrame {
 
         // Kartu statistik Dashboard
         JPanel kartu = new JPanel(
-                new GridLayout(1, 4, 14, 0)
-        );
+                new GridLayout(1, 4, 14, 0));
 
         kartu.setOpaque(false);
 
         kartu.setBorder(
-                BorderFactory.createEmptyBorder(18, 0, 0, 0)
-        );
+                BorderFactory.createEmptyBorder(18, 0, 0, 0));
 
         kartu.setPreferredSize(new Dimension(0, 110));
 
@@ -263,22 +268,18 @@ public class MainFrame extends JFrame {
     // Membuat kartu statistik Dashboard
     private RoundedPanel kartuStatistik(
             String label,
-            String nilai
-    ) {
+            String nilai) {
 
         RoundedPanel k = new RoundedPanel(
                 Theme.WHITE,
                 Theme.BORDER,
-                16
-        );
+                16);
 
         k.setLayout(
-                new BoxLayout(k, BoxLayout.Y_AXIS)
-        );
+                new BoxLayout(k, BoxLayout.Y_AXIS));
 
         k.setBorder(
-                BorderFactory.createEmptyBorder(16, 16, 16, 16)
-        );
+                BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
         JLabel l = new JLabel(label);
 
@@ -304,8 +305,7 @@ public class MainFrame extends JFrame {
                 this,
                 "Keluar dari aplikasi?",
                 "Konfirmasi",
-                JOptionPane.YES_NO_OPTION
-        );
+                JOptionPane.YES_NO_OPTION);
 
         if (pilih == JOptionPane.YES_OPTION) {
 
@@ -328,8 +328,7 @@ public class MainFrame extends JFrame {
             setBackground(Theme.CREAM);
 
             JLabel l = new JLabel(
-                    "Modul " + nama + " sedang dikerjakan"
-            );
+                    "Modul " + nama + " sedang dikerjakan");
 
             l.setFont(Theme.FONT_BODY);
             l.setForeground(Theme.TEXT_MUTED);

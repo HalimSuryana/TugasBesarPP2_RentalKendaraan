@@ -289,7 +289,7 @@ public class PanelKendaraan extends JPanel {
         }
     }
 
-    private void muatData() {
+    public void muatData() {
 
         try {
 
