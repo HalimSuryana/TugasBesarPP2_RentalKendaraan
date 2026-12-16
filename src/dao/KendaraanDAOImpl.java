@@ -1,4 +1,3 @@
-
 package dao;
 
 import java.sql.Connection;
@@ -56,6 +55,43 @@ public class KendaraanDAOImpl implements KendaraanDAO {
 
             while (rs.next()) {
                 daftar.add(buatObjek(rs));
+            }
+        }
+
+        return daftar;
+    }
+
+    @Override
+    public List<Kendaraan> cari(String kataKunci) throws SQLException {
+
+        if (kataKunci == null || kataKunci.trim().isEmpty()) {
+            return ambilSemua();
+        }
+
+        List<Kendaraan> daftar = new ArrayList<>();
+
+        String sql = "SELECT id_kendaraan, plat, merek, "
+                + "jenis, harga_per_hari, status "
+                + "FROM kendaraan "
+                + "WHERE UPPER(plat) LIKE UPPER(?) "
+                + "OR UPPER(merek) LIKE UPPER(?) "
+                + "OR UPPER(status) LIKE UPPER(?) "
+                + "ORDER BY id_kendaraan DESC";
+
+        String keyword = "%" + kataKunci.trim() + "%";
+
+        try (Connection conn = Koneksi.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, keyword);
+            ps.setString(2, keyword);
+            ps.setString(3, keyword);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                while (rs.next()) {
+                    daftar.add(buatObjek(rs));
+                }
             }
         }
 
