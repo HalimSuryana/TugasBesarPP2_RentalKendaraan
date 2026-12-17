@@ -1,4 +1,3 @@
-
 package view;
 
 import dao.KendaraanDAO;
@@ -19,7 +18,6 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
-import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableModel;
 import model.Kendaraan;
 import model.Mobil;
@@ -35,6 +33,7 @@ public class PanelKendaraan extends JPanel {
     private final JTextField txtPlat = new JTextField();
     private final JTextField txtMerek = new JTextField();
     private final JTextField txtHarga = new JTextField();
+    private final JTextField txtCari = new JTextField(20);
 
     private final JComboBox<String> cmbJenis =
             new JComboBox<>(
@@ -90,22 +89,42 @@ public class PanelKendaraan extends JPanel {
         tabel.setSelectionMode(
             ListSelectionModel.SINGLE_SELECTION
         );
+
         tabel.setFont(Theme.FONT_BODY);
         tabel.getTableHeader().setFont(Theme.FONT_BOLD);
         tabel.getTableHeader().setBackground(Theme.NAVY);
         tabel.getTableHeader().setForeground(Theme.WHITE);
+        tabel.getTableHeader().setReorderingAllowed(false);
         tabel.setSelectionBackground(Theme.AMBER);
         tabel.setFillsViewportHeight(true);
 
         styleField(txtPlat);
         styleField(txtMerek);
         styleField(txtHarga);
+        styleField(txtCari);
 
         cmbJenis.setFont(Theme.FONT_BODY);
         cmbStatus.setFont(Theme.FONT_BODY);
 
         add(buatPanelAtas(), BorderLayout.NORTH);
-        add(new JScrollPane(tabel), BorderLayout.CENTER);
+
+        JPanel panelTabel = new JPanel(
+            new BorderLayout(8, 8)
+        );
+
+        panelTabel.setOpaque(false);
+
+        panelTabel.add(
+            buatPanelPencarian(),
+            BorderLayout.NORTH
+        );
+
+        panelTabel.add(
+            new JScrollPane(tabel),
+            BorderLayout.CENTER
+        );
+
+        add(panelTabel, BorderLayout.CENTER);
 
         tabel.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
@@ -177,6 +196,31 @@ public class PanelKendaraan extends JPanel {
         utama.add(tombol, BorderLayout.SOUTH);
 
         return utama;
+    }
+
+    private JPanel buatPanelPencarian() {
+
+        JPanel panel = new JPanel(
+            new FlowLayout(FlowLayout.LEFT, 8, 4)
+        );
+
+        panel.setBackground(Theme.CREAM);
+
+        JButton btnCari = buatTombol("Cari");
+        JButton btnSemua = buatTombol("Tampilkan Semua");
+
+        panel.add(label("Cari Plat / Merek / Status:"));
+        panel.add(txtCari);
+        panel.add(btnCari);
+        panel.add(btnSemua);
+
+        btnCari.addActionListener(e -> cariKendaraan());
+
+        txtCari.addActionListener(e -> cariKendaraan());
+
+        btnSemua.addActionListener(e -> muatData());
+
+        return panel;
     }
 
     private JLabel label(String teks) {
@@ -289,33 +333,64 @@ public class PanelKendaraan extends JPanel {
         }
     }
 
-    private void muatData() {
+    public void muatData() {
 
         try {
 
-            List<Kendaraan> daftar = kendaraanDAO.ambilSemua();
+            List<Kendaraan> daftar =
+                    kendaraanDAO.ambilSemua();
 
-            modelTabel.setRowCount(0);
-
-            for (Kendaraan k : daftar) {
-
-                modelTabel.addRow(
-                    new Object[]{
-                        k.getIdKendaraan(),
-                        k.getPlat(),
-                        k.getMerek(),
-                        k.getJenis(),
-                        k.getHargaPerHari().toPlainString(),
-                        k.getStatus()
-                    }
-                );
-            }
+            txtCari.setText("");
+            tampilkanData(daftar);
 
         } catch (SQLException ex) {
 
             pesan(
                 "Gagal mengambil data kendaraan: "
                 + ex.getMessage()
+            );
+        }
+    }
+
+    private void cariKendaraan() {
+
+        String kataKunci = txtCari.getText().trim();
+
+        try {
+
+            List<Kendaraan> daftar =
+                    kendaraanDAO.cari(kataKunci);
+
+            tampilkanData(daftar);
+
+            txtCari.requestFocusInWindow();
+
+        } catch (SQLException ex) {
+
+            pesan(
+                "Gagal mencari kendaraan: "
+                + ex.getMessage()
+            );
+        }
+    }
+
+    private void tampilkanData(List<Kendaraan> daftar) {
+
+        bersihkanForm();
+
+        modelTabel.setRowCount(0);
+
+        for (Kendaraan k : daftar) {
+
+            modelTabel.addRow(
+                new Object[]{
+                    k.getIdKendaraan(),
+                    k.getPlat(),
+                    k.getMerek(),
+                    k.getJenis(),
+                    k.getHargaPerHari().toPlainString(),
+                    k.getStatus()
+                }
             );
         }
     }
@@ -392,7 +467,7 @@ public class PanelKendaraan extends JPanel {
 
             } else {
 
-                pesan("Data kendaraan tidak ditemukan.");
+                pesan("Data kendaraan gagal diubah.");
             }
 
         } catch (SQLException ex) {
@@ -434,7 +509,7 @@ public class PanelKendaraan extends JPanel {
 
             } else {
 
-                pesan("Data kendaraan tidak ditemukan.");
+                pesan("Data kendaraan gagal dihapus.");
             }
 
         } catch (SQLException ex) {
@@ -484,6 +559,7 @@ public class PanelKendaraan extends JPanel {
         int baris = tabel.getSelectedRow();
 
         if (baris == -1) {
+            idTerpilih = 0;
             return;
         }
 
