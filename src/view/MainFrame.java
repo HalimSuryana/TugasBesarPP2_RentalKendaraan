@@ -1,3 +1,4 @@
+
 package view;
 
 import java.awt.BorderLayout;
@@ -30,18 +31,20 @@ public class MainFrame extends JFrame {
 
     private final CardLayout cardLayout = new CardLayout();
 
-    // Area konten utama aplikasi
+    // Area konten utama aplikasi.
     private final JPanel konten = new JPanel(cardLayout);
 
-    // Menyimpan tombol menu sidebar
+    // Menyimpan tombol menu sidebar.
     private final Map<String, RoundedButton> tombolMenu =
             new LinkedHashMap<>();
 
-    // Menyimpan panel yang sudah didaftarkan
+    // Menyimpan panel yang sudah didaftarkan.
     private final Map<String, JPanel> panelTerdaftar =
             new LinkedHashMap<>();
 
-    // Mendaftarkan panel ke area konten utama
+    /**
+     * Mendaftarkan panel ke area konten utama.
+     */
     public void daftarPanel(String nama, JPanel panel) {
 
         JPanel panelLama = panelTerdaftar.put(nama, panel);
@@ -56,12 +59,16 @@ public class MainFrame extends JFrame {
         konten.repaint();
     }
 
-    // Menampilkan panel berdasarkan nama menu
+    /**
+     * Menampilkan panel berdasarkan nama menu.
+     */
     public void tampilkanPanel(String nama) {
         tampilkan(nama);
     }
 
-    // Constructor MainFrame
+    /**
+     * Constructor MainFrame.
+     */
     public MainFrame(Pengguna pengguna) {
 
         super("Roda Prima");
@@ -74,14 +81,14 @@ public class MainFrame extends JFrame {
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
 
-        // Membuat sidebar
+        // Membuat sidebar.
         add(buatSidebar(), BorderLayout.WEST);
 
-        // Mengatur area konten
+        // Mengatur area konten.
         konten.setBackground(Theme.CREAM);
         add(konten, BorderLayout.CENTER);
 
-        // Daftarkan panel berdasarkan hak akses pengguna
+        // Mendaftarkan panel berdasarkan hak akses pengguna.
         for (String menu : pengguna.getMenuDiizinkan()) {
 
             if (menu.equalsIgnoreCase("Dashboard")) {
@@ -100,7 +107,17 @@ public class MainFrame extends JFrame {
 
             } else if (menu.equalsIgnoreCase("Penyewaan")) {
 
-                daftarPanel(menu, new PanelPenyewaan(pengguna.getIdUser()));
+                daftarPanel(
+                        menu,
+                        new PanelPenyewaan(pengguna.getIdUser())
+                );
+
+            } else if (menu.equalsIgnoreCase("Pengembalian")) {
+
+                daftarPanel(
+                        menu,
+                        new PanelPengembalian()
+                );
 
             } else {
 
@@ -108,11 +125,13 @@ public class MainFrame extends JFrame {
             }
         }
 
-        // Tampilkan Dashboard saat aplikasi dibuka
+        // Tampilkan Dashboard saat aplikasi dibuka.
         tampilkan("Dashboard");
     }
 
-    // Membuat sidebar menu
+    /**
+     * Membuat sidebar menu.
+     */
     private JPanel buatSidebar() {
 
         JPanel s = new JPanel();
@@ -125,7 +144,7 @@ public class MainFrame extends JFrame {
                 BorderFactory.createEmptyBorder(20, 14, 16, 14)
         );
 
-        // Logo aplikasi
+        // Logo aplikasi.
         JLabel logo = new JLabel("Roda Prima");
 
         logo.setFont(Theme.FONT_TITLE);
@@ -135,7 +154,7 @@ public class MainFrame extends JFrame {
         s.add(logo);
         s.add(Box.createVerticalStrut(22));
 
-        // Membuat menu berdasarkan hak akses pengguna
+        // Membuat menu berdasarkan hak akses pengguna.
         for (String menu : pengguna.getMenuDiizinkan()) {
 
             RoundedButton b = new RoundedButton(
@@ -163,7 +182,7 @@ public class MainFrame extends JFrame {
 
         s.add(Box.createVerticalGlue());
 
-        // Informasi pengguna yang sedang login
+        // Informasi pengguna yang sedang login.
         JLabel nama = new JLabel(pengguna.getNamaLengkap());
 
         nama.setFont(Theme.FONT_BOLD);
@@ -174,7 +193,7 @@ public class MainFrame extends JFrame {
         peran.setFont(Theme.FONT_SMALL);
         peran.setForeground(Theme.SIDEBAR_TEXT);
 
-        // Tombol keluar
+        // Tombol keluar.
         RoundedButton keluar = new RoundedButton(
                 "Keluar",
                 Theme.NAVY_SOFT,
@@ -196,17 +215,18 @@ public class MainFrame extends JFrame {
         return s;
     }
 
-    // Menampilkan panel yang dipilih
+    /**
+     * Menampilkan panel yang dipilih.
+     */
     private void tampilkan(String menu) {
 
-        // Pastikan panel sudah terdaftar
         if (!panelTerdaftar.containsKey(menu)) {
             return;
         }
 
         cardLayout.show(konten, menu);
 
-        // Mengatur tampilan tombol menu aktif
+        // Mengatur tampilan tombol menu aktif.
         tombolMenu.forEach((nm, b) -> {
 
             boolean aktif = nm.equals(menu);
@@ -219,7 +239,9 @@ public class MainFrame extends JFrame {
         });
     }
 
-    // Membuat halaman Dashboard
+    /**
+     * Membuat halaman Dashboard.
+     */
     private JPanel buatDashboard() {
 
         JPanel p = new JPanel(new BorderLayout());
@@ -239,7 +261,7 @@ public class MainFrame extends JFrame {
 
         p.add(judul, BorderLayout.NORTH);
 
-        // Kartu statistik Dashboard
+        // Kartu statistik Dashboard.
         JPanel kartu = new JPanel(
                 new GridLayout(1, 4, 14, 0)
         );
@@ -252,7 +274,6 @@ public class MainFrame extends JFrame {
 
         kartu.setPreferredSize(new Dimension(0, 110));
 
-        // Angka diisi dari database setelah modul terkait selesai
         kartu.add(kartuStatistik("Sedang disewa", "-"));
         kartu.add(kartuStatistik("Tersedia", "-"));
         kartu.add(kartuStatistik("Jatuh tempo hari ini", "-"));
@@ -263,7 +284,9 @@ public class MainFrame extends JFrame {
         return p;
     }
 
-    // Membuat kartu statistik Dashboard
+    /**
+     * Membuat kartu statistik Dashboard.
+     */
     private RoundedPanel kartuStatistik(
             String label,
             String nilai
@@ -300,7 +323,9 @@ public class MainFrame extends JFrame {
         return k;
     }
 
-    // Proses logout
+    /**
+     * Proses logout.
+     */
     private void keluar() {
 
         int pilih = JOptionPane.showConfirmDialog(
@@ -319,8 +344,7 @@ public class MainFrame extends JFrame {
     }
 
     /**
-     * Panel sementara untuk modul yang belum selesai
-     * diintegrasikan ke MainFrame.
+     * Panel sementara untuk modul yang belum selesai.
      */
     private static class PanelSementara extends JPanel {
 
