@@ -1,4 +1,3 @@
-
 package view;
 
 import java.awt.BorderLayout;
@@ -98,6 +97,10 @@ public class MainFrame extends JFrame {
                     || menu.equalsIgnoreCase("Data Pelanggan")) {
 
                 daftarPanel(menu, new PanelPelanggan());
+
+            } else if (menu.equalsIgnoreCase("Penyewaan")) {
+
+                daftarPanel(menu, new PanelPenyewaan(pengguna.getIdUser()));
 
             } else {
 

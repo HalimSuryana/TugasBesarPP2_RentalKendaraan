@@ -18,4 +18,7 @@ public interface PenyewaanDAO {
      * sekaligus mengubah status kendaraan menjadi DISEWA.
      */
     void simpan(Penyewaan penyewaan) throws SQLException;
+
+    /** Daftar penyewaan untuk ditampilkan di tabel. */
+    List<Object[]> ambilSemua() throws SQLException;
 }
