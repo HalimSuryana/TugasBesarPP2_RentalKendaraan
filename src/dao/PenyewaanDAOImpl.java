@@ -58,6 +58,36 @@ public class PenyewaanDAOImpl implements PenyewaanDAO {
     }
 
     @Override
+    public List<Object[]> ambilSemua() throws SQLException {
+
+        String sql = "SELECT s.id_sewa, p.nama, s.tgl_sewa, "
+                + "s.tgl_rencana_kembali, s.total, s.status "
+                + "FROM penyewaan s "
+                + "JOIN pelanggan p ON p.id_pelanggan = s.id_pelanggan "
+                + "ORDER BY s.id_sewa DESC";
+
+        List<Object[]> daftar = new ArrayList<>();
+
+        try (Connection conn = Koneksi.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                daftar.add(new Object[] {
+                    rs.getInt("id_sewa"),
+                    rs.getString("nama"),
+                    rs.getDate("tgl_sewa"),
+                    rs.getDate("tgl_rencana_kembali"),
+                    rs.getBigDecimal("total"),
+                    rs.getString("status")
+                });
+            }
+        }
+
+        return daftar;
+    }
+
+    @Override
     public void simpan(Penyewaan penyewaan) throws SQLException {
 
         if (penyewaan == null || penyewaan.getDaftarDetail().isEmpty()) {

@@ -41,9 +41,9 @@ public class Penyewaan {
             throw new IllegalArgumentException("Tanggal wajib diisi.");
         }
 
-        if (!tanggalRencanaKembali.isAfter(tanggalSewa)) {
+        if (tanggalRencanaKembali.isBefore(tanggalSewa)) {
             throw new IllegalArgumentException(
-                "Tanggal rencana kembali harus setelah tanggal sewa."
+                "Tanggal rencana kembali tidak boleh sebelum tanggal sewa."
             );
         }
 
@@ -77,9 +77,10 @@ public class Penyewaan {
     }
 
     public int getDurasiHari() {
-        return (int) ChronoUnit.DAYS.between(
+        // Sewa dan kembali di hari yang sama dihitung 1 hari
+        return (int) Math.max(1, ChronoUnit.DAYS.between(
             tanggalSewa, tanggalRencanaKembali
-        );
+        ));
     }
 
     /** Total = jumlah seluruh subtotal detail. */
