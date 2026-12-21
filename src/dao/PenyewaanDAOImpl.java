@@ -1,0 +1,173 @@
+package dao;
+
+import java.sql.Connection;
+import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+import model.DetailSewa;
+import model.Kendaraan;
+import model.Mobil;
+import model.Motor;
+import model.Penyewaan;
+import util.Koneksi;
+
+/**
+ * Implementasi DAO penyewaan.
+ */
+public class PenyewaanDAOImpl implements PenyewaanDAO {
+
+    @Override
+    public List<Kendaraan> ambilKendaraanTersedia() throws SQLException {
+
+        String sql = "SELECT id_kendaraan, plat, merek, jenis, "
+                + "harga_per_hari, status FROM kendaraan "
+                + "WHERE status = 'TERSEDIA' ORDER BY merek";
+
+        List<Kendaraan> daftar = new ArrayList<>();
+
+        try (Connection conn = Koneksi.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                if (Kendaraan.MOBIL.equals(rs.getString("jenis"))) {
+                    daftar.add(new Mobil(
+                        rs.getInt("id_kendaraan"),
+                        rs.getString("plat"),
+                        rs.getString("merek"),
+                        rs.getBigDecimal("harga_per_hari"),
+                        rs.getString("status")
+                    ));
+                } else {
+                    daftar.add(new Motor(
+                        rs.getInt("id_kendaraan"),
+                        rs.getString("plat"),
+                        rs.getString("merek"),
+                        rs.getBigDecimal("harga_per_hari"),
+                        rs.getString("status")
+                    ));
+                }
+            }
+        }
+
+        return daftar;
+    }
+
+    @Override
+    public void simpan(Penyewaan penyewaan) throws SQLException {
+
+        if (penyewaan == null || penyewaan.getDaftarDetail().isEmpty()) {
+            throw new IllegalArgumentException(
+                "Pilih minimal satu kendaraan."
+            );
+        }
+
+        try (Connection conn = Koneksi.getConnection()) {
+
+            conn.setAutoCommit(false);
+
+            try {
+                // 1. Simpan header
+                int idSewa = simpanHeader(conn, penyewaan);
+
+                // 2. Kunci kendaraan, lalu simpan detail
+                for (DetailSewa detail : penyewaan.getDaftarDetail()) {
+                    tandaiDisewa(conn, detail.getKendaraan());
+                    simpanDetail(conn, idSewa, detail);
+                }
+
+                // 3. Semua berhasil
+                conn.commit();
+
+                penyewaan.setIdSewa(idSewa);
+                for (DetailSewa detail : penyewaan.getDaftarDetail()) {
+                    detail.setIdSewa(idSewa);
+                }
+
+            } catch (SQLException | RuntimeException ex) {
+                // Ada yang gagal: batalkan semuanya
+                conn.rollback();
+                throw ex;
+
+            } finally {
+                conn.setAutoCommit(true);
+            }
+        }
+    }
+
+    private int simpanHeader(Connection conn, Penyewaan p)
+            throws SQLException {
+
+        String sql = "INSERT INTO penyewaan "
+                + "(id_pelanggan, id_user, tgl_sewa, "
+                + "tgl_rencana_kembali, total, status) "
+                + "VALUES (?, ?, ?, ?, ?, ?)";
+
+        try (PreparedStatement ps = conn.prepareStatement(
+                sql, Statement.RETURN_GENERATED_KEYS)) {
+
+            ps.setInt(1, p.getIdPelanggan());
+            ps.setInt(2, p.getIdUser());
+            ps.setDate(3, Date.valueOf(p.getTanggalSewa()));
+            ps.setDate(4, Date.valueOf(p.getTanggalRencanaKembali()));
+            ps.setBigDecimal(5, p.getTotal());
+            ps.setString(6, p.getStatus());
+            ps.executeUpdate();
+
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+        }
+
+        throw new SQLException("Gagal mendapatkan ID penyewaan.");
+    }
+
+    private void tandaiDisewa(Connection conn, Kendaraan k)
+            throws SQLException {
+
+        // Hanya berhasil jika kendaraan di database masih TERSEDIA
+        String sql = "UPDATE kendaraan SET status = 'DISEWA' "
+                + "WHERE id_kendaraan = ? AND status = 'TERSEDIA'";
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, k.getIdKendaraan());
+
+            if (ps.executeUpdate() != 1) {
+                throw new SQLException(
+                    "Kendaraan " + k.getPlat() + " sudah tidak tersedia."
+                );
+            }
+        }
+    }
+
+    private void simpanDetail(Connection conn, int idSewa, DetailSewa d)
+            throws SQLException {
+
+        String sql = "INSERT INTO detail_sewa "
+                + "(id_sewa, id_kendaraan, durasi_hari, subtotal) "
+                + "VALUES (?, ?, ?, ?)";
+
+        try (PreparedStatement ps = conn.prepareStatement(
+                sql, Statement.RETURN_GENERATED_KEYS)) {
+
+            ps.setInt(1, idSewa);
+            ps.setInt(2, d.getKendaraan().getIdKendaraan());
+            ps.setInt(3, d.getDurasiHari());
+            ps.setBigDecimal(4, d.getSubtotal());
+            ps.executeUpdate();
+
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                if (rs.next()) {
+                    d.setIdDetail(rs.getInt(1));
+                }
+            }
+        }
+    }
+}
