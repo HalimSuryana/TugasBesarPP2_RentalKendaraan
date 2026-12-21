@@ -5,7 +5,9 @@ import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.GridLayout;
+import java.text.NumberFormat;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 import javax.swing.BorderFactory;
@@ -16,7 +18,13 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.SwingConstants;
 
+import dao.DashboardDAO;
+import dao.DashboardDAOImpl;
+import java.sql.SQLException;
+
+import model.DashboardStatistik;
 import model.Pengguna;
 import util.Theme;
 
@@ -24,6 +32,8 @@ import util.Theme;
  * Jendela utama aplikasi Roda Prima.
  * Menampilkan sidebar berdasarkan hak akses pengguna
  * dan area konten menggunakan CardLayout.
+ *
+ * Dashboard mengambil statistik langsung dari database.
  */
 public class MainFrame extends JFrame {
 
@@ -31,40 +41,23 @@ public class MainFrame extends JFrame {
 
     private final CardLayout cardLayout = new CardLayout();
 
-    // Area konten utama aplikasi.
     private final JPanel konten = new JPanel(cardLayout);
 
-    // Menyimpan tombol menu sidebar.
     private final Map<String, RoundedButton> tombolMenu =
             new LinkedHashMap<>();
 
-    // Menyimpan panel yang sudah didaftarkan.
     private final Map<String, JPanel> panelTerdaftar =
             new LinkedHashMap<>();
 
-    /**
-     * Mendaftarkan panel ke area konten utama.
-     */
-    public void daftarPanel(String nama, JPanel panel) {
+    // DAO Dashboard
+    private final DashboardDAO dashboardDAO =
+            new DashboardDAOImpl();
 
-        JPanel panelLama = panelTerdaftar.put(nama, panel);
-
-        if (panelLama != null) {
-            konten.remove(panelLama);
-        }
-
-        konten.add(panel, nama);
-
-        konten.revalidate();
-        konten.repaint();
-    }
-
-    /**
-     * Menampilkan panel berdasarkan nama menu.
-     */
-    public void tampilkanPanel(String nama) {
-        tampilkan(nama);
-    }
+    // Label nilai statistik Dashboard
+    private JLabel lblDisewa;
+    private JLabel lblTersedia;
+    private JLabel lblJatuhTempo;
+    private JLabel lblPendapatan;
 
     /**
      * Constructor MainFrame.
@@ -81,14 +74,14 @@ public class MainFrame extends JFrame {
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
 
-        // Membuat sidebar.
+        // Sidebar
         add(buatSidebar(), BorderLayout.WEST);
 
-        // Mengatur area konten.
+        // Area konten
         konten.setBackground(Theme.CREAM);
         add(konten, BorderLayout.CENTER);
 
-        // Mendaftarkan panel berdasarkan hak akses pengguna.
+        // Mendaftarkan panel sesuai hak akses pengguna
         for (String menu : pengguna.getMenuDiizinkan()) {
 
             if (menu.equalsIgnoreCase("Dashboard")) {
@@ -125,8 +118,32 @@ public class MainFrame extends JFrame {
             }
         }
 
-        // Tampilkan Dashboard saat aplikasi dibuka.
+        // Menampilkan Dashboard saat aplikasi dibuka
         tampilkan("Dashboard");
+    }
+
+    /**
+     * Mendaftarkan panel ke area konten utama.
+     */
+    public void daftarPanel(String nama, JPanel panel) {
+
+        JPanel panelLama = panelTerdaftar.put(nama, panel);
+
+        if (panelLama != null) {
+            konten.remove(panelLama);
+        }
+
+        konten.add(panel, nama);
+
+        konten.revalidate();
+        konten.repaint();
+    }
+
+    /**
+     * Menampilkan panel berdasarkan nama menu.
+     */
+    public void tampilkanPanel(String nama) {
+        tampilkan(nama);
     }
 
     /**
@@ -138,13 +155,18 @@ public class MainFrame extends JFrame {
 
         s.setBackground(Theme.NAVY);
         s.setPreferredSize(new Dimension(210, 0));
-        s.setLayout(new BoxLayout(s, BoxLayout.Y_AXIS));
 
-        s.setBorder(
-                BorderFactory.createEmptyBorder(20, 14, 16, 14)
+        s.setLayout(
+                new BoxLayout(s, BoxLayout.Y_AXIS)
         );
 
-        // Logo aplikasi.
+        s.setBorder(
+                BorderFactory.createEmptyBorder(
+                        20, 14, 16, 14
+                )
+        );
+
+        // Logo aplikasi
         JLabel logo = new JLabel("Roda Prima");
 
         logo.setFont(Theme.FONT_TITLE);
@@ -154,7 +176,7 @@ public class MainFrame extends JFrame {
         s.add(logo);
         s.add(Box.createVerticalStrut(22));
 
-        // Membuat menu berdasarkan hak akses pengguna.
+        // Menu berdasarkan hak akses
         for (String menu : pengguna.getMenuDiizinkan()) {
 
             RoundedButton b = new RoundedButton(
@@ -182,18 +204,22 @@ public class MainFrame extends JFrame {
 
         s.add(Box.createVerticalGlue());
 
-        // Informasi pengguna yang sedang login.
-        JLabel nama = new JLabel(pengguna.getNamaLengkap());
+        // Informasi pengguna
+        JLabel nama = new JLabel(
+                pengguna.getNamaLengkap()
+        );
 
         nama.setFont(Theme.FONT_BOLD);
         nama.setForeground(Theme.WHITE);
 
-        JLabel peran = new JLabel(pengguna.getPeran());
+        JLabel peran = new JLabel(
+                pengguna.getPeran()
+        );
 
         peran.setFont(Theme.FONT_SMALL);
         peran.setForeground(Theme.SIDEBAR_TEXT);
 
-        // Tombol keluar.
+        // Tombol logout
         RoundedButton keluar = new RoundedButton(
                 "Keluar",
                 Theme.NAVY_SOFT,
@@ -226,7 +252,12 @@ public class MainFrame extends JFrame {
 
         cardLayout.show(konten, menu);
 
-        // Mengatur tampilan tombol menu aktif.
+        // Perbarui statistik ketika Dashboard dibuka
+        if (menu.equalsIgnoreCase("Dashboard")) {
+            muatStatistikDashboard();
+        }
+
+        // Mengatur tombol menu aktif
         tombolMenu.forEach((nm, b) -> {
 
             boolean aktif = nm.equals(menu);
@@ -234,7 +265,9 @@ public class MainFrame extends JFrame {
             b.setAktif(aktif);
 
             b.setForeground(
-                    aktif ? Theme.NAVY : Theme.SIDEBAR_TEXT
+                    aktif
+                    ? Theme.NAVY
+                    : Theme.SIDEBAR_TEXT
             );
         });
     }
@@ -249,9 +282,12 @@ public class MainFrame extends JFrame {
         p.setBackground(Theme.CREAM);
 
         p.setBorder(
-                BorderFactory.createEmptyBorder(24, 28, 24, 28)
+                BorderFactory.createEmptyBorder(
+                        24, 28, 24, 28
+                )
         );
 
+        // Judul Dashboard
         JLabel judul = new JLabel(
                 "Halo, " + pengguna.getNamaLengkap()
         );
@@ -259,68 +295,204 @@ public class MainFrame extends JFrame {
         judul.setFont(Theme.FONT_TITLE);
         judul.setForeground(Theme.TEXT);
 
-        p.add(judul, BorderLayout.NORTH);
+        // Panel isi Dashboard
+        JPanel isi = new JPanel();
 
-        // Kartu statistik Dashboard.
+        isi.setOpaque(false);
+
+        isi.setLayout(
+                new BoxLayout(isi, BoxLayout.Y_AXIS)
+        );
+
+        judul.setAlignmentX(LEFT_ALIGNMENT);
+
+        isi.add(judul);
+        isi.add(Box.createVerticalStrut(22));
+
+        // Kartu statistik
         JPanel kartu = new JPanel(
                 new GridLayout(1, 4, 14, 0)
         );
 
         kartu.setOpaque(false);
 
-        kartu.setBorder(
-                BorderFactory.createEmptyBorder(18, 0, 0, 0)
+        kartu.setAlignmentX(LEFT_ALIGNMENT);
+
+        kartu.setPreferredSize(
+                new Dimension(0, 130)
         );
 
-        kartu.setPreferredSize(new Dimension(0, 110));
+        kartu.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 130)
+        );
 
-        kartu.add(kartuStatistik("Sedang disewa", "-"));
-        kartu.add(kartuStatistik("Tersedia", "-"));
-        kartu.add(kartuStatistik("Jatuh tempo hari ini", "-"));
-        kartu.add(kartuStatistik("Pendapatan bulan ini", "-"));
+        // Label nilai statistik
+        lblDisewa = buatLabelNilai();
+        lblTersedia = buatLabelNilai();
+        lblJatuhTempo = buatLabelNilai();
+        lblPendapatan = buatLabelNilai();
 
-        p.add(kartu, BorderLayout.CENTER);
+        // Memasukkan kartu ke Dashboard
+        kartu.add(
+                kartuStatistik(
+                        "Sedang disewa",
+                        lblDisewa
+                )
+        );
+
+        kartu.add(
+                kartuStatistik(
+                        "Tersedia",
+                        lblTersedia
+                )
+        );
+
+        kartu.add(
+                kartuStatistik(
+                        "Jatuh tempo hari ini",
+                        lblJatuhTempo
+                )
+        );
+
+        kartu.add(
+                kartuStatistik(
+                        "Pendapatan bulan ini",
+                        lblPendapatan
+                )
+        );
+
+        isi.add(kartu);
+
+        p.add(isi, BorderLayout.NORTH);
 
         return p;
+    }
+
+    /**
+     * Membuat label nilai statistik.
+     */
+    private JLabel buatLabelNilai() {
+
+        JLabel label = new JLabel("-");
+
+        label.setFont(
+                Theme.FONT_TITLE.deriveFont(22f)
+        );
+
+        label.setForeground(Theme.TEXT);
+
+        label.setHorizontalAlignment(
+                SwingConstants.LEFT
+        );
+
+        return label;
     }
 
     /**
      * Membuat kartu statistik Dashboard.
      */
     private RoundedPanel kartuStatistik(
-            String label,
-            String nilai
+            String teks,
+            JLabel nilai
     ) {
 
-        RoundedPanel k = new RoundedPanel(
+        RoundedPanel kartu = new RoundedPanel(
                 Theme.WHITE,
                 Theme.BORDER,
                 16
         );
 
-        k.setLayout(
-                new BoxLayout(k, BoxLayout.Y_AXIS)
+        kartu.setLayout(
+                new BoxLayout(
+                        kartu,
+                        BoxLayout.Y_AXIS
+                )
         );
 
-        k.setBorder(
-                BorderFactory.createEmptyBorder(16, 16, 16, 16)
+        kartu.setBorder(
+                BorderFactory.createEmptyBorder(
+                        16, 16, 16, 16
+                )
         );
 
-        JLabel l = new JLabel(label);
+        JLabel label = new JLabel(teks);
 
-        l.setFont(Theme.FONT_SMALL);
-        l.setForeground(Theme.TEXT_MUTED);
+        label.setFont(Theme.FONT_SMALL);
+        label.setForeground(Theme.TEXT_MUTED);
 
-        JLabel n = new JLabel(nilai);
+        kartu.add(label);
+        kartu.add(Box.createVerticalStrut(12));
+        kartu.add(nilai);
 
-        n.setFont(Theme.FONT_TITLE.deriveFont(26f));
-        n.setForeground(Theme.TEXT);
+        return kartu;
+    }
 
-        k.add(l);
-        k.add(Box.createVerticalStrut(6));
-        k.add(n);
+    /**
+     * Mengambil statistik Dashboard dari database.
+     */
+    private void muatStatistikDashboard() {
 
-        return k;
+        try {
+
+            DashboardStatistik statistik =
+                    dashboardDAO.ambilStatistik();
+
+            // Jumlah kendaraan disewa
+            lblDisewa.setText(
+                    String.valueOf(
+                            statistik.getKendaraanDisewa()
+                    )
+            );
+
+            // Jumlah kendaraan tersedia
+            lblTersedia.setText(
+                    String.valueOf(
+                            statistik.getKendaraanTersedia()
+                    )
+            );
+
+            // Jumlah jatuh tempo hari ini
+            lblJatuhTempo.setText(
+                    String.valueOf(
+                            statistik.getJatuhTempoHariIni()
+                    )
+            );
+
+            // Format pendapatan Rupiah
+            NumberFormat formatRupiah =
+                    NumberFormat.getCurrencyInstance(
+                            new Locale("id", "ID")
+                    );
+
+            formatRupiah.setMaximumFractionDigits(0);
+            formatRupiah.setMinimumFractionDigits(0);
+
+            lblPendapatan.setText(
+                    formatRupiah.format(
+                            statistik.getPendapatanBulanIni()
+                    )
+            );
+
+            // Ukuran tulisan pendapatan agar tidak terpotong
+            lblPendapatan.setFont(
+                    Theme.FONT_TITLE.deriveFont(19f)
+            );
+
+        } catch (SQLException ex) {
+
+            lblDisewa.setText("-");
+            lblTersedia.setText("-");
+            lblJatuhTempo.setText("-");
+            lblPendapatan.setText("-");
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Gagal mengambil statistik Dashboard:\n"
+                    + ex.getMessage(),
+                    "Kesalahan Database",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
     }
 
     /**
@@ -350,18 +522,20 @@ public class MainFrame extends JFrame {
 
         PanelSementara(String nama) {
 
-            setLayout(new java.awt.GridBagLayout());
+            setLayout(
+                    new java.awt.GridBagLayout()
+            );
 
             setBackground(Theme.CREAM);
 
-            JLabel l = new JLabel(
+            JLabel label = new JLabel(
                     "Modul " + nama + " sedang dikerjakan"
             );
 
-            l.setFont(Theme.FONT_BODY);
-            l.setForeground(Theme.TEXT_MUTED);
+            label.setFont(Theme.FONT_BODY);
+            label.setForeground(Theme.TEXT_MUTED);
 
-            add(l);
+            add(label);
         }
     }
 }
