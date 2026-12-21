@@ -30,26 +30,24 @@ public class PenyewaanDAOImpl implements PenyewaanDAO {
         List<Kendaraan> daftar = new ArrayList<>();
 
         try (Connection conn = Koneksi.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
 
             while (rs.next()) {
                 if (Kendaraan.MOBIL.equals(rs.getString("jenis"))) {
                     daftar.add(new Mobil(
-                        rs.getInt("id_kendaraan"),
-                        rs.getString("plat"),
-                        rs.getString("merek"),
-                        rs.getBigDecimal("harga_per_hari"),
-                        rs.getString("status")
-                    ));
+                            rs.getInt("id_kendaraan"),
+                            rs.getString("plat"),
+                            rs.getString("merek"),
+                            rs.getBigDecimal("harga_per_hari"),
+                            rs.getString("status")));
                 } else {
                     daftar.add(new Motor(
-                        rs.getInt("id_kendaraan"),
-                        rs.getString("plat"),
-                        rs.getString("merek"),
-                        rs.getBigDecimal("harga_per_hari"),
-                        rs.getString("status")
-                    ));
+                            rs.getInt("id_kendaraan"),
+                            rs.getString("plat"),
+                            rs.getString("merek"),
+                            rs.getBigDecimal("harga_per_hari"),
+                            rs.getString("status")));
                 }
             }
         }
@@ -69,17 +67,17 @@ public class PenyewaanDAOImpl implements PenyewaanDAO {
         List<Object[]> daftar = new ArrayList<>();
 
         try (Connection conn = Koneksi.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
 
             while (rs.next()) {
                 daftar.add(new Object[] {
-                    rs.getInt("id_sewa"),
-                    rs.getString("nama"),
-                    rs.getDate("tgl_sewa"),
-                    rs.getDate("tgl_rencana_kembali"),
-                    rs.getBigDecimal("total"),
-                    rs.getString("status")
+                        rs.getInt("id_sewa"),
+                        rs.getString("nama"),
+                        rs.getDate("tgl_sewa"),
+                        rs.getDate("tgl_rencana_kembali"),
+                        rs.getBigDecimal("total"),
+                        rs.getString("status")
                 });
             }
         }
@@ -92,8 +90,7 @@ public class PenyewaanDAOImpl implements PenyewaanDAO {
 
         if (penyewaan == null || penyewaan.getDaftarDetail().isEmpty()) {
             throw new IllegalArgumentException(
-                "Pilih minimal satu kendaraan."
-            );
+                    "Pilih minimal satu kendaraan.");
         }
 
         try (Connection conn = Koneksi.getConnection()) {
@@ -171,8 +168,7 @@ public class PenyewaanDAOImpl implements PenyewaanDAO {
 
             if (ps.executeUpdate() != 1) {
                 throw new SQLException(
-                    "Kendaraan " + k.getPlat() + " sudah tidak tersedia."
-                );
+                        "Kendaraan " + k.getPlat() + " sudah tidak tersedia.");
             }
         }
     }
@@ -199,5 +195,73 @@ public class PenyewaanDAOImpl implements PenyewaanDAO {
                 }
             }
         }
+    }
+
+    @Override
+    public List<Object[]> ambilPenyewaanBerjalan()
+            throws SQLException {
+
+        String sql = "SELECT s.id_sewa, p.nama, "
+                + "GROUP_CONCAT(k.plat SEPARATOR ', ') AS kendaraan, "
+                + "s.tgl_sewa, s.tgl_rencana_kembali "
+                + "FROM penyewaan s "
+                + "JOIN pelanggan p ON p.id_pelanggan = s.id_pelanggan "
+                + "JOIN detail_sewa ds ON ds.id_sewa = s.id_sewa "
+                + "JOIN kendaraan k ON k.id_kendaraan = ds.id_kendaraan "
+                + "WHERE s.status = 'BERJALAN' "
+                + "GROUP BY s.id_sewa, p.nama, "
+                + "s.tgl_sewa, s.tgl_rencana_kembali "
+                + "ORDER BY s.tgl_rencana_kembali ASC";
+
+        List<Object[]> daftar = new ArrayList<>();
+
+        try (Connection conn = Koneksi.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                daftar.add(new Object[] {
+                        rs.getInt("id_sewa"),
+                        rs.getString("nama"),
+                        rs.getString("kendaraan"),
+                        rs.getDate("tgl_sewa"),
+                        rs.getDate("tgl_rencana_kembali")
+                });
+            }
+        }
+
+        return daftar;
+    }
+
+    @Override
+    public Penyewaan cariPenyewaanBerjalan(int idSewa)
+            throws SQLException {
+
+        String sql = "SELECT id_sewa, id_pelanggan, id_user, "
+                + "tgl_sewa, tgl_rencana_kembali "
+                + "FROM penyewaan "
+                + "WHERE id_sewa = ? AND status = 'BERJALAN'";
+
+        try (Connection conn = Koneksi.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, idSewa);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    Penyewaan p = new Penyewaan(
+                            rs.getInt("id_pelanggan"),
+                            rs.getInt("id_user"),
+                            rs.getDate("tgl_sewa").toLocalDate(),
+                            rs.getDate("tgl_rencana_kembali").toLocalDate());
+
+                    p.setIdSewa(rs.getInt("id_sewa"));
+
+                    return p;
+                }
+            }
+        }
+
+        return null;
     }
 }

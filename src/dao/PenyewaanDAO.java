@@ -21,4 +21,17 @@ public interface PenyewaanDAO {
 
     /** Daftar penyewaan untuk ditampilkan di tabel. */
     List<Object[]> ambilSemua() throws SQLException;
+
+    /**
+     * Mengambil daftar penyewaan yang masih berjalan.
+     * Data: ID, pelanggan, kendaraan, tanggal sewa,
+     * dan tanggal rencana kembali.
+     */
+    List<Object[]> ambilPenyewaanBerjalan() throws SQLException;
+
+    /**
+     * Mengambil satu penyewaan yang masih berjalan berdasarkan ID.
+     */
+    model.Penyewaan cariPenyewaanBerjalan(int idSewa)
+            throws SQLException;
 }
