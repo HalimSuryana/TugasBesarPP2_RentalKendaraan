@@ -1,3 +1,4 @@
+
 package dao;
 
 import java.sql.SQLException;
@@ -19,19 +20,24 @@ public interface PenyewaanDAO {
      */
     void simpan(Penyewaan penyewaan) throws SQLException;
 
-    /** Daftar penyewaan untuk ditampilkan di tabel. */
+    /** Daftar seluruh penyewaan. */
     List<Object[]> ambilSemua() throws SQLException;
 
     /**
      * Mengambil daftar penyewaan yang masih berjalan.
-     * Data: ID, pelanggan, kendaraan, tanggal sewa,
-     * dan tanggal rencana kembali.
      */
     List<Object[]> ambilPenyewaanBerjalan() throws SQLException;
 
     /**
+     * Mencari penyewaan berjalan berdasarkan nama pelanggan
+     * atau plat kendaraan.
+     */
+    List<Object[]> cariPenyewaanBerjalan(String kataKunci)
+            throws SQLException;
+
+    /**
      * Mengambil satu penyewaan yang masih berjalan berdasarkan ID.
      */
-    model.Penyewaan cariPenyewaanBerjalan(int idSewa)
+    Penyewaan cariPenyewaanBerjalan(int idSewa)
             throws SQLException;
 }

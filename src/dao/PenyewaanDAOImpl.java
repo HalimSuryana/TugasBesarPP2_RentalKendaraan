@@ -1,3 +1,4 @@
+
 package dao;
 
 import java.sql.Connection;
@@ -72,12 +73,12 @@ public class PenyewaanDAOImpl implements PenyewaanDAO {
 
             while (rs.next()) {
                 daftar.add(new Object[] {
-                        rs.getInt("id_sewa"),
-                        rs.getString("nama"),
-                        rs.getDate("tgl_sewa"),
-                        rs.getDate("tgl_rencana_kembali"),
-                        rs.getBigDecimal("total"),
-                        rs.getString("status")
+                    rs.getInt("id_sewa"),
+                    rs.getString("nama"),
+                    rs.getDate("tgl_sewa"),
+                    rs.getDate("tgl_rencana_kembali"),
+                    rs.getBigDecimal("total"),
+                    rs.getString("status")
                 });
             }
         }
@@ -197,6 +198,9 @@ public class PenyewaanDAOImpl implements PenyewaanDAO {
         }
     }
 
+    /**
+     * Mengambil daftar penyewaan yang masih berjalan.
+     */
     @Override
     public List<Object[]> ambilPenyewaanBerjalan()
             throws SQLException {
@@ -221,11 +225,11 @@ public class PenyewaanDAOImpl implements PenyewaanDAO {
 
             while (rs.next()) {
                 daftar.add(new Object[] {
-                        rs.getInt("id_sewa"),
-                        rs.getString("nama"),
-                        rs.getString("kendaraan"),
-                        rs.getDate("tgl_sewa"),
-                        rs.getDate("tgl_rencana_kembali")
+                    rs.getInt("id_sewa"),
+                    rs.getString("nama"),
+                    rs.getString("kendaraan"),
+                    rs.getDate("tgl_sewa"),
+                    rs.getDate("tgl_rencana_kembali")
                 });
             }
         }
@@ -233,6 +237,65 @@ public class PenyewaanDAOImpl implements PenyewaanDAO {
         return daftar;
     }
 
+    /**
+     * Mencari penyewaan berjalan berdasarkan nama pelanggan
+     * atau plat kendaraan.
+     */
+    @Override
+    public List<Object[]> cariPenyewaanBerjalan(String kataKunci)
+            throws SQLException {
+
+        String sql = "SELECT s.id_sewa, p.nama, "
+                + "GROUP_CONCAT(k.plat SEPARATOR ', ') AS kendaraan, "
+                + "s.tgl_sewa, s.tgl_rencana_kembali, s.status "
+                + "FROM penyewaan s "
+                + "JOIN pelanggan p ON p.id_pelanggan = s.id_pelanggan "
+                + "JOIN detail_sewa ds ON ds.id_sewa = s.id_sewa "
+                + "JOIN kendaraan k ON k.id_kendaraan = ds.id_kendaraan "
+                + "WHERE s.status = 'BERJALAN' "
+                + "AND (p.nama LIKE ? OR EXISTS ("
+                + "    SELECT 1 FROM detail_sewa ds2 "
+                + "    JOIN kendaraan k2 "
+                + "    ON k2.id_kendaraan = ds2.id_kendaraan "
+                + "    WHERE ds2.id_sewa = s.id_sewa "
+                + "    AND k2.plat LIKE ?"
+                + ")) "
+                + "GROUP BY s.id_sewa, p.nama, "
+                + "s.tgl_sewa, s.tgl_rencana_kembali, s.status "
+                + "ORDER BY s.tgl_rencana_kembali ASC";
+
+        List<Object[]> daftar = new ArrayList<>();
+
+        String parameter = "%"
+                + (kataKunci == null ? "" : kataKunci.trim())
+                + "%";
+
+        try (Connection conn = Koneksi.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, parameter);
+            ps.setString(2, parameter);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    daftar.add(new Object[] {
+                        rs.getInt("id_sewa"),
+                        rs.getString("nama"),
+                        rs.getString("kendaraan"),
+                        rs.getDate("tgl_sewa"),
+                        rs.getDate("tgl_rencana_kembali"),
+                        rs.getString("status")
+                    });
+                }
+            }
+        }
+
+        return daftar;
+    }
+
+    /**
+     * Mengambil satu penyewaan yang masih berjalan berdasarkan ID.
+     */
     @Override
     public Penyewaan cariPenyewaanBerjalan(int idSewa)
             throws SQLException {
