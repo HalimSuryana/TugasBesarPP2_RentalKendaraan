@@ -1,14 +1,38 @@
+
 package dao;
 
 import java.sql.SQLException;
-import model.Pengguna;
+import java.util.List;
 
-/** Kontrak akses data pengguna (interface). */
+import model.Pengguna;
+import model.AkunPengguna;
+
 public interface PenggunaDAO {
 
-    /**
-     * Memeriksa username dan password.
-     * @return objek Admin/Petugas bila cocok, null bila salah.
-     */
-    Pengguna login(String username, String password) throws SQLException;
+    // Login aplikasi
+    Pengguna login(String username, String password)
+            throws SQLException;
+
+    // Mengambil seluruh akun Petugas
+    List<AkunPengguna> ambilSemuaPetugas()
+            throws SQLException;
+
+    // Menambahkan akun Petugas
+    void tambahPetugas(
+            String username,
+            String namaLengkap,
+            String password
+    ) throws SQLException;
+
+    // Mengubah data akun Petugas
+    void ubahPetugas(
+            int idUser,
+            String username,
+            String namaLengkap,
+            String passwordBaru
+    ) throws SQLException;
+
+    // Menonaktifkan akun Petugas
+    void nonaktifkanPetugas(int idUser)
+            throws SQLException;
 }

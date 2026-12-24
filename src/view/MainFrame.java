@@ -1,4 +1,3 @@
-
 package view;
 
 import java.awt.BorderLayout;
@@ -9,6 +8,7 @@ import java.text.NumberFormat;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.sql.SQLException;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -22,18 +22,15 @@ import javax.swing.SwingConstants;
 
 import dao.DashboardDAO;
 import dao.DashboardDAOImpl;
-import java.sql.SQLException;
 
 import model.DashboardStatistik;
 import model.Pengguna;
+
 import util.Theme;
 
 /**
  * Jendela utama aplikasi Roda Prima.
- * Menampilkan sidebar berdasarkan hak akses pengguna
- * dan area konten menggunakan CardLayout.
- *
- * Dashboard mengambil statistik langsung dari database.
+ * Sidebar ditampilkan berdasarkan hak akses pengguna.
  */
 public class MainFrame extends JFrame {
 
@@ -53,7 +50,7 @@ public class MainFrame extends JFrame {
     private final DashboardDAO dashboardDAO =
             new DashboardDAOImpl();
 
-    // Label nilai statistik Dashboard
+    // Label statistik Dashboard
     private JLabel lblDisewa;
     private JLabel lblTersedia;
     private JLabel lblJatuhTempo;
@@ -112,18 +109,26 @@ public class MainFrame extends JFrame {
                         new PanelPengembalian()
                 );
 
+            } else if (menu.equalsIgnoreCase("Pengguna")) {
+
+                // Menu khusus Admin untuk mengelola akun Petugas
+                daftarPanel(
+                        menu,
+                        new PanelPengguna()
+                );
+
             } else {
 
                 daftarPanel(menu, new PanelSementara(menu));
             }
         }
 
-        // Menampilkan Dashboard saat aplikasi dibuka
+        // Tampilkan Dashboard pertama kali
         tampilkan("Dashboard");
     }
 
     /**
-     * Mendaftarkan panel ke area konten utama.
+     * Mendaftarkan panel ke CardLayout.
      */
     public void daftarPanel(String nama, JPanel panel) {
 
@@ -147,7 +152,7 @@ public class MainFrame extends JFrame {
     }
 
     /**
-     * Membuat sidebar menu.
+     * Membuat sidebar.
      */
     private JPanel buatSidebar() {
 
@@ -166,7 +171,7 @@ public class MainFrame extends JFrame {
                 )
         );
 
-        // Logo aplikasi
+        // Logo
         JLabel logo = new JLabel("Roda Prima");
 
         logo.setFont(Theme.FONT_TITLE);
@@ -176,7 +181,7 @@ public class MainFrame extends JFrame {
         s.add(logo);
         s.add(Box.createVerticalStrut(22));
 
-        // Menu berdasarkan hak akses
+        // Menu sesuai hak akses
         for (String menu : pengguna.getMenuDiizinkan()) {
 
             RoundedButton b = new RoundedButton(
@@ -315,7 +320,6 @@ public class MainFrame extends JFrame {
         );
 
         kartu.setOpaque(false);
-
         kartu.setAlignmentX(LEFT_ALIGNMENT);
 
         kartu.setPreferredSize(
@@ -326,13 +330,13 @@ public class MainFrame extends JFrame {
                 new Dimension(Integer.MAX_VALUE, 130)
         );
 
-        // Label nilai statistik
+        // Label statistik
         lblDisewa = buatLabelNilai();
         lblTersedia = buatLabelNilai();
         lblJatuhTempo = buatLabelNilai();
         lblPendapatan = buatLabelNilai();
 
-        // Memasukkan kartu ke Dashboard
+        // Kartu pertama
         kartu.add(
                 kartuStatistik(
                         "Sedang disewa",
@@ -340,6 +344,7 @@ public class MainFrame extends JFrame {
                 )
         );
 
+        // Kartu kedua
         kartu.add(
                 kartuStatistik(
                         "Tersedia",
@@ -347,6 +352,7 @@ public class MainFrame extends JFrame {
                 )
         );
 
+        // Kartu ketiga
         kartu.add(
                 kartuStatistik(
                         "Jatuh tempo hari ini",
@@ -354,6 +360,7 @@ public class MainFrame extends JFrame {
                 )
         );
 
+        // Kartu keempat
         kartu.add(
                 kartuStatistik(
                         "Pendapatan bulan ini",
@@ -437,31 +444,31 @@ public class MainFrame extends JFrame {
             DashboardStatistik statistik =
                     dashboardDAO.ambilStatistik();
 
-            // Jumlah kendaraan disewa
+            // Kendaraan disewa
             lblDisewa.setText(
                     String.valueOf(
                             statistik.getKendaraanDisewa()
                     )
             );
 
-            // Jumlah kendaraan tersedia
+            // Kendaraan tersedia
             lblTersedia.setText(
                     String.valueOf(
                             statistik.getKendaraanTersedia()
                     )
             );
 
-            // Jumlah jatuh tempo hari ini
+            // Jatuh tempo hari ini
             lblJatuhTempo.setText(
                     String.valueOf(
                             statistik.getJatuhTempoHariIni()
                     )
             );
 
-            // Format pendapatan Rupiah
+            // Format Rupiah
             NumberFormat formatRupiah =
                     NumberFormat.getCurrencyInstance(
-                            new Locale("id", "ID")
+                            Locale.of("id", "ID")
                     );
 
             formatRupiah.setMaximumFractionDigits(0);
@@ -473,7 +480,6 @@ public class MainFrame extends JFrame {
                     )
             );
 
-            // Ukuran tulisan pendapatan agar tidak terpotong
             lblPendapatan.setFont(
                     Theme.FONT_TITLE.deriveFont(19f)
             );
@@ -516,7 +522,7 @@ public class MainFrame extends JFrame {
     }
 
     /**
-     * Panel sementara untuk modul yang belum selesai.
+     * Panel sementara untuk modul yang belum dikerjakan.
      */
     private static class PanelSementara extends JPanel {
 
