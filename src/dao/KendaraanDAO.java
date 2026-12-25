@@ -8,6 +8,8 @@ public interface KendaraanDAO {
 
     List<Kendaraan> ambilSemua() throws SQLException;
 
+    List<Kendaraan> ambilTersedia() throws SQLException;
+
     List<Kendaraan> cari(String kataKunci) throws SQLException;
 
     boolean tambah(Kendaraan kendaraan) throws SQLException;

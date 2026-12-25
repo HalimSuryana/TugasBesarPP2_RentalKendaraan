@@ -95,6 +95,10 @@ public class MainFrame extends JFrame {
 
                 daftarPanel(menu, new PanelPelanggan());
 
+            } else if (menu.equalsIgnoreCase("Servis")) {
+
+                daftarPanel(menu, new PanelServis());
+
             } else if (menu.equalsIgnoreCase("Penyewaan")) {
 
                 daftarPanel(
@@ -256,6 +260,14 @@ public class MainFrame extends JFrame {
         }
 
         cardLayout.show(konten, menu);
+
+        JPanel panelAktif = panelTerdaftar.get(menu);
+
+        if (panelAktif instanceof PanelServis) {
+            ((PanelServis) panelAktif).muatData();
+        } else if (panelAktif instanceof PanelKendaraan) {
+            ((PanelKendaraan) panelAktif).muatData();
+        }
 
         // Perbarui statistik ketika Dashboard dibuka
         if (menu.equalsIgnoreCase("Dashboard")) {
