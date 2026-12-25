@@ -24,6 +24,9 @@ import model.Mobil;
 import model.Motor;
 import util.Theme;
 import util.Validator;
+import javax.swing.SwingWorker;
+import javax.swing.JProgressBar;
+import java.util.concurrent.ExecutionException;
 
 public class PanelKendaraan extends JPanel {
 
@@ -74,6 +77,9 @@ public class PanelKendaraan extends JPanel {
 
     private int idTerpilih = 0;
 
+    private final JProgressBar progressBar = new JProgressBar();
+    private SwingWorker<List<Kendaraan>, Void> worker;
+
     public PanelKendaraan() {
 
         setLayout(new BorderLayout(12, 12));
@@ -123,6 +129,13 @@ public class PanelKendaraan extends JPanel {
             new JScrollPane(tabel),
             BorderLayout.CENTER
         );
+
+        progressBar.setIndeterminate(true);
+        progressBar.setStringPainted(true);
+        progressBar.setString("Memuat data kendaraan...");
+        progressBar.setVisible(false);
+
+        panelTabel.add(progressBar, BorderLayout.SOUTH);
 
         add(panelTabel, BorderLayout.CENTER);
 
@@ -267,32 +280,45 @@ public class PanelKendaraan extends JPanel {
         String status = (String) cmbStatus.getSelectedItem();
 
         if (!Validator.wajibDiisi(plat)) {
-            pesan("Plat nomor wajib diisi.");
+            pesanError("Plat nomor wajib diisi.");
             txtPlat.requestFocus();
             return null;
         }
 
         if (!Validator.wajibDiisi(merek)) {
-            pesan("Merek kendaraan wajib diisi.");
+            pesanError("Merek kendaraan wajib diisi.");
             txtMerek.requestFocus();
             return null;
         }
 
         if (!Validator.wajibDiisi(harga)) {
-            pesan("Harga sewa wajib diisi.");
+            pesanError("Harga sewa wajib diisi.");
             txtHarga.requestFocus();
             return null;
         }
 
         if (!Validator.platValid(plat)) {
-            pesan("Format plat nomor tidak valid.");
+            pesanError("Format plat nomor tidak valid. Contoh: B 1234 ABC.");
             txtPlat.requestFocus();
             return null;
         }
 
-        if (!Validator.angkaPositif(harga)) {
-            pesan("Harga harus berupa angka lebih dari nol.");
+        if (!harga.matches("[0-9]+(\\.[0-9]{1,2})?")
+                || !Validator.angkaPositif(harga)) {
+            pesanError("Harga harus berupa angka lebih dari nol.");
             txtHarga.requestFocus();
+            return null;
+        }
+
+        if (!Kendaraan.MOBIL.equals(jenis) && !Kendaraan.MOTOR.equals(jenis)) {
+            pesanError("Pilih jenis kendaraan yang valid.");
+            cmbJenis.requestFocusInWindow();
+            return null;
+        }
+
+        if (!statusValid(status)) {
+            pesanError("Pilih status kendaraan yang valid.");
+            cmbStatus.requestFocusInWindow();
             return null;
         }
 
@@ -327,51 +353,73 @@ public class PanelKendaraan extends JPanel {
 
         } catch (Exception ex) {
 
-            pesan("Data kendaraan tidak valid: " + ex.getMessage());
+            pesanError("Data kendaraan tidak valid: " + ex.getMessage());
 
             return null;
         }
     }
 
     public void muatData() {
-
-        try {
-
-            List<Kendaraan> daftar =
-                    kendaraanDAO.ambilSemua();
-
-            txtCari.setText("");
-            tampilkanData(daftar);
-
-        } catch (SQLException ex) {
-
-            pesan(
-                "Gagal mengambil data kendaraan: "
-                + ex.getMessage()
-            );
-        }
+        txtCari.setText("");
+        muatDataAsync("");
     }
 
     private void cariKendaraan() {
+        muatDataAsync(txtCari.getText().trim());
+    }
 
-        String kataKunci = txtCari.getText().trim();
-
-        try {
-
-            List<Kendaraan> daftar =
-                    kendaraanDAO.cari(kataKunci);
-
-            tampilkanData(daftar);
-
-            txtCari.requestFocusInWindow();
-
-        } catch (SQLException ex) {
-
-            pesan(
-                "Gagal mencari kendaraan: "
-                + ex.getMessage()
-            );
+    private void muatDataAsync(String kataKunci) {
+        if (worker != null) {
+            worker.cancel(true);
         }
+
+        progressBar.setVisible(true);
+        tabel.setEnabled(false);
+        txtPlat.setEnabled(false);
+        txtMerek.setEnabled(false);
+        txtHarga.setEnabled(false);
+        cmbJenis.setEnabled(false);
+        cmbStatus.setEnabled(false);
+
+        worker = new SwingWorker<List<Kendaraan>, Void>() {
+            @Override
+            protected List<Kendaraan> doInBackground() throws SQLException {
+                return kataKunci.isEmpty()
+                    ? kendaraanDAO.ambilSemua()
+                    : kendaraanDAO.cari(kataKunci);
+            }
+
+            @Override
+            protected void done() {
+                if (worker != this) {
+                    return;
+                }
+                String kesalahan = null;
+                try {
+                    if (!isCancelled()) {
+                        tampilkanData(get());
+                    }
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    kesalahan = "Proses memuat data terganggu.";
+                } catch (ExecutionException ex) {
+                    kesalahan = "Gagal memuat data kendaraan. Periksa koneksi database.";
+                } finally {
+                    progressBar.setVisible(false);
+                    tabel.setEnabled(true);
+                    txtPlat.setEnabled(true);
+                    txtMerek.setEnabled(true);
+                    txtHarga.setEnabled(true);
+                    cmbJenis.setEnabled(true);
+                    cmbStatus.setEnabled(true);
+                    worker = null;
+                }
+                if (kesalahan != null) {
+                    pesanError(kesalahan);
+                }
+            }
+        };
+        worker.execute();
     }
 
     private void tampilkanData(List<Kendaraan> daftar) {
@@ -396,6 +444,11 @@ public class PanelKendaraan extends JPanel {
     }
 
     private void tambahKendaraan() {
+        if (worker != null) {
+            pesanError("Data sedang dimuat. Silakan coba kembali.");
+            return;
+        }
+
 
         try {
 
@@ -408,7 +461,7 @@ public class PanelKendaraan extends JPanel {
             if (kendaraanDAO.platSudahDigunakan(
                     kendaraan.getPlat(), 0)) {
 
-                pesan("Plat nomor sudah digunakan kendaraan lain.");
+                pesanError("Plat nomor sudah digunakan kendaraan lain.");
                 txtPlat.requestFocus();
                 return;
             }
@@ -422,12 +475,12 @@ public class PanelKendaraan extends JPanel {
 
             } else {
 
-                pesan("Data kendaraan gagal ditambahkan.");
+                pesanError("Data kendaraan gagal ditambahkan.");
             }
 
         } catch (SQLException ex) {
 
-            pesan(
+            pesanError(
                 "Gagal menambahkan kendaraan: "
                 + ex.getMessage()
             );
@@ -435,10 +488,15 @@ public class PanelKendaraan extends JPanel {
     }
 
     private void ubahKendaraan() {
+        if (worker != null) {
+            pesanError("Data sedang dimuat. Silakan coba kembali.");
+            return;
+        }
+
 
         if (idTerpilih == 0) {
 
-            pesan("Pilih kendaraan yang ingin diubah.");
+            pesanError("Pilih kendaraan yang ingin diubah.");
             return;
         }
 
@@ -453,7 +511,7 @@ public class PanelKendaraan extends JPanel {
             if (kendaraanDAO.platSudahDigunakan(
                     kendaraan.getPlat(), idTerpilih)) {
 
-                pesan("Plat nomor sudah digunakan kendaraan lain.");
+                pesanError("Plat nomor sudah digunakan kendaraan lain.");
                 txtPlat.requestFocus();
                 return;
             }
@@ -467,12 +525,12 @@ public class PanelKendaraan extends JPanel {
 
             } else {
 
-                pesan("Data kendaraan gagal diubah.");
+                pesanError("Data kendaraan gagal diubah.");
             }
 
         } catch (SQLException ex) {
 
-            pesan(
+            pesanError(
                 "Gagal mengubah kendaraan: "
                 + ex.getMessage()
             );
@@ -480,10 +538,15 @@ public class PanelKendaraan extends JPanel {
     }
 
     private void hapusKendaraan() {
+        if (worker != null) {
+            pesanError("Data sedang dimuat. Silakan coba kembali.");
+            return;
+        }
+
 
         if (idTerpilih == 0) {
 
-            pesan("Pilih kendaraan yang ingin dihapus.");
+            pesanError("Pilih kendaraan yang ingin dihapus.");
             return;
         }
 
@@ -509,12 +572,12 @@ public class PanelKendaraan extends JPanel {
 
             } else {
 
-                pesan("Data kendaraan gagal dihapus.");
+                pesanError("Data kendaraan gagal dihapus.");
             }
 
         } catch (SQLException ex) {
 
-            pesan(
+            pesanError(
                 "Kendaraan tidak dapat dihapus. "
                 + "Data mungkin sudah digunakan dalam transaksi atau servis."
             );
@@ -522,14 +585,25 @@ public class PanelKendaraan extends JPanel {
     }
 
     private void ubahStatus() {
+        if (worker != null) {
+            pesanError("Data sedang dimuat. Silakan coba kembali.");
+            return;
+        }
+
 
         if (idTerpilih == 0) {
 
-            pesan("Pilih kendaraan terlebih dahulu.");
+            pesanError("Pilih kendaraan terlebih dahulu.");
             return;
         }
 
         String status = (String) cmbStatus.getSelectedItem();
+
+        if (!statusValid(status)) {
+            pesanError("Pilih status kendaraan yang valid.");
+            cmbStatus.requestFocusInWindow();
+            return;
+        }
 
         try {
 
@@ -542,12 +616,12 @@ public class PanelKendaraan extends JPanel {
 
             } else {
 
-                pesan("Status kendaraan gagal diubah.");
+                pesanError("Status kendaraan gagal diubah.");
             }
 
         } catch (SQLException ex) {
 
-            pesan(
+            pesanError(
                 "Gagal mengubah status: "
                 + ex.getMessage()
             );
@@ -604,6 +678,18 @@ public class PanelKendaraan extends JPanel {
         tabel.clearSelection();
 
         txtPlat.requestFocus();
+    }
+
+    private boolean statusValid(String status) {
+        return Kendaraan.TERSEDIA.equals(status)
+            || Kendaraan.DISEWA.equals(status)
+            || Kendaraan.SERVIS.equals(status);
+    }
+
+    private void pesanError(String teks) {
+        JOptionPane.showMessageDialog(
+            this, teks, "Kesalahan Kendaraan", JOptionPane.ERROR_MESSAGE
+        );
     }
 
     private void pesan(String teks) {
