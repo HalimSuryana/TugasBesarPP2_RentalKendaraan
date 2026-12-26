@@ -1,4 +1,3 @@
-
 package dao;
 
 import java.sql.Connection;
@@ -24,9 +23,16 @@ public class PenyewaanDAOImpl implements PenyewaanDAO {
     @Override
     public List<Kendaraan> ambilKendaraanTersedia() throws SQLException {
 
-        String sql = "SELECT id_kendaraan, plat, merek, jenis, "
-                + "harga_per_hari, status FROM kendaraan "
-                + "WHERE status = 'TERSEDIA' ORDER BY merek";
+        String sql = "SELECT k.id_kendaraan, k.plat, k.merek, k.jenis, "
+                + "k.harga_per_hari, k.status FROM kendaraan k "
+                + "WHERE k.status = 'TERSEDIA' "
+                + "AND NOT EXISTS ("
+                + "    SELECT 1 FROM detail_sewa ds "
+                + "    JOIN penyewaan s ON s.id_sewa = ds.id_sewa "
+                + "    WHERE ds.id_kendaraan = k.id_kendaraan "
+                + "    AND s.status = 'BERJALAN'"
+                + ") "
+                + "ORDER BY k.merek";
 
         List<Kendaraan> daftar = new ArrayList<>();
 
@@ -99,16 +105,21 @@ public class PenyewaanDAOImpl implements PenyewaanDAO {
             conn.setAutoCommit(false);
 
             try {
-                // 1. Simpan header
+                // 1. Cek penyewaan ganda sebelum menyimpan header
+                for (DetailSewa detail : penyewaan.getDaftarDetail()) {
+                    pastikanTidakSedangDisewa(conn, detail.getKendaraan());
+                }
+
+                // 2. Simpan header
                 int idSewa = simpanHeader(conn, penyewaan);
 
-                // 2. Kunci kendaraan, lalu simpan detail
+                // 3. Kunci kendaraan, lalu simpan detail
                 for (DetailSewa detail : penyewaan.getDaftarDetail()) {
                     tandaiDisewa(conn, detail.getKendaraan());
                     simpanDetail(conn, idSewa, detail);
                 }
 
-                // 3. Semua berhasil
+                // 4. Semua berhasil
                 conn.commit();
 
                 penyewaan.setIdSewa(idSewa);
@@ -117,12 +128,32 @@ public class PenyewaanDAOImpl implements PenyewaanDAO {
                 }
 
             } catch (SQLException | RuntimeException ex) {
-                // Ada yang gagal: batalkan semuanya
                 conn.rollback();
                 throw ex;
 
             } finally {
                 conn.setAutoCommit(true);
+            }
+        }
+    }
+
+    private void pastikanTidakSedangDisewa(Connection conn, Kendaraan k)
+            throws SQLException {
+
+        String sql = "SELECT s.id_sewa FROM detail_sewa ds "
+                + "JOIN penyewaan s ON s.id_sewa = ds.id_sewa "
+                + "WHERE ds.id_kendaraan = ? AND s.status = 'BERJALAN' "
+                + "LIMIT 1";
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, k.getIdKendaraan());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    throw new SQLException(
+                            "Kendaraan " + k.getPlat()
+                            + " masih dalam penyewaan aktif (ID #"
+                            + rs.getInt("id_sewa") + ").");
+                }
             }
         }
     }
@@ -159,14 +190,11 @@ public class PenyewaanDAOImpl implements PenyewaanDAO {
     private void tandaiDisewa(Connection conn, Kendaraan k)
             throws SQLException {
 
-        // Hanya berhasil jika kendaraan di database masih TERSEDIA
         String sql = "UPDATE kendaraan SET status = 'DISEWA' "
                 + "WHERE id_kendaraan = ? AND status = 'TERSEDIA'";
 
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
-
             ps.setInt(1, k.getIdKendaraan());
-
             if (ps.executeUpdate() != 1) {
                 throw new SQLException(
                         "Kendaraan " + k.getPlat() + " sudah tidak tersedia.");
@@ -198,12 +226,8 @@ public class PenyewaanDAOImpl implements PenyewaanDAO {
         }
     }
 
-    /**
-     * Mengambil daftar penyewaan yang masih berjalan.
-     */
     @Override
-    public List<Object[]> ambilPenyewaanBerjalan()
-            throws SQLException {
+    public List<Object[]> ambilPenyewaanBerjalan() throws SQLException {
 
         String sql = "SELECT s.id_sewa, p.nama, "
                 + "GROUP_CONCAT(k.plat SEPARATOR ', ') AS kendaraan, "
@@ -237,10 +261,6 @@ public class PenyewaanDAOImpl implements PenyewaanDAO {
         return daftar;
     }
 
-    /**
-     * Mencari penyewaan berjalan berdasarkan nama pelanggan
-     * atau plat kendaraan.
-     */
     @Override
     public List<Object[]> cariPenyewaanBerjalan(String kataKunci)
             throws SQLException {
@@ -265,7 +285,6 @@ public class PenyewaanDAOImpl implements PenyewaanDAO {
                 + "ORDER BY s.tgl_rencana_kembali ASC";
 
         List<Object[]> daftar = new ArrayList<>();
-
         String parameter = "%"
                 + (kataKunci == null ? "" : kataKunci.trim())
                 + "%";
@@ -293,12 +312,8 @@ public class PenyewaanDAOImpl implements PenyewaanDAO {
         return daftar;
     }
 
-    /**
-     * Mengambil satu penyewaan yang masih berjalan berdasarkan ID.
-     */
     @Override
-    public Penyewaan cariPenyewaanBerjalan(int idSewa)
-            throws SQLException {
+    public Penyewaan cariPenyewaanBerjalan(int idSewa) throws SQLException {
 
         String sql = "SELECT id_sewa, id_pelanggan, id_user, "
                 + "tgl_sewa, tgl_rencana_kembali "
@@ -317,9 +332,7 @@ public class PenyewaanDAOImpl implements PenyewaanDAO {
                             rs.getInt("id_user"),
                             rs.getDate("tgl_sewa").toLocalDate(),
                             rs.getDate("tgl_rencana_kembali").toLocalDate());
-
                     p.setIdSewa(rs.getInt("id_sewa"));
-
                     return p;
                 }
             }

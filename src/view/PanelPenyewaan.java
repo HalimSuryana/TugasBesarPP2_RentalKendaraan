@@ -6,9 +6,9 @@ import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
-import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
 import javax.swing.BorderFactory;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
@@ -19,6 +19,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
@@ -39,6 +40,7 @@ public class PanelPenyewaan extends JPanel {
     private final PenyewaanDAO penyewaanDAO = new PenyewaanDAOImpl();
     private final PelangganDAO pelangganDAO = new PelangganDAOImpl();
     private final int idUser;
+    private final RoundedButton btnBuat;
 
     private final DefaultTableModel modelSewa = new DefaultTableModel(
             new String[] {"ID Sewa", "Pelanggan", "Tanggal Sewa",
@@ -60,7 +62,7 @@ public class PanelPenyewaan extends JPanel {
         judul.setFont(Theme.FONT_TITLE);
         judul.setForeground(Theme.TEXT);
 
-        RoundedButton btnBuat = new RoundedButton(
+        btnBuat = new RoundedButton(
                 "+ Buat Penyewaan", Theme.AMBER, Theme.AMBER, Theme.NAVY);
         btnBuat.addActionListener(e -> bukaForm());
 
@@ -72,9 +74,9 @@ public class PanelPenyewaan extends JPanel {
 
         JTable tabel = new JTable(modelSewa);
         tabel.setRowHeight(28);
+        tabel.getTableHeader().setReorderingAllowed(false);
         add(new JScrollPane(tabel), BorderLayout.CENTER);
 
-        // Muat ulang setiap kali menu Penyewaan dibuka
         addComponentListener(new ComponentAdapter() {
             @Override
             public void componentShown(ComponentEvent e) {
@@ -86,32 +88,68 @@ public class PanelPenyewaan extends JPanel {
     }
 
     private void muatData() {
-        try {
-            modelSewa.setRowCount(0);
-            for (Object[] baris : penyewaanDAO.ambilSemua()) {
-                modelSewa.addRow(baris);
+        btnBuat.setEnabled(false);
+
+        new SwingWorker<List<Object[]>, Void>() {
+            @Override
+            protected List<Object[]> doInBackground() throws Exception {
+                return penyewaanDAO.ambilSemua();
             }
-        } catch (SQLException ex) {
-            pesanError(ex.getMessage());
-        }
+
+            @Override
+            protected void done() {
+                btnBuat.setEnabled(true);
+                try {
+                    modelSewa.setRowCount(0);
+                    for (Object[] baris : get()) {
+                        modelSewa.addRow(baris);
+                    }
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException ex) {
+                    pesanError(ex.getCause().getMessage());
+                }
+            }
+        }.execute();
     }
 
     private void bukaForm() {
-        List<Pelanggan> pelanggan;
-        List<Kendaraan> kendaraan;
+        btnBuat.setEnabled(false);
 
-        try {
-            pelanggan = pelangganDAO.semua();
-            kendaraan = penyewaanDAO.ambilKendaraanTersedia();
-        } catch (SQLException ex) {
-            pesanError(ex.getMessage());
-            return;
-        }
+        new SwingWorker<Object[], Void>() {
+            @Override
+            protected Object[] doInBackground() throws Exception {
+                List<Pelanggan> pelanggan = pelangganDAO.semua();
+                List<Kendaraan> kendaraan = penyewaanDAO.ambilKendaraanTersedia();
+                return new Object[] {pelanggan, kendaraan};
+            }
 
-        if (pelanggan.isEmpty() || kendaraan.isEmpty()) {
-            pesanError("Belum ada pelanggan atau kendaraan tersedia.");
-            return;
-        }
+            @Override
+            @SuppressWarnings("unchecked")
+            protected void done() {
+                btnBuat.setEnabled(true);
+                try {
+                    Object[] hasil = get();
+                    List<Pelanggan> pelanggan = (List<Pelanggan>) hasil[0];
+                    List<Kendaraan> kendaraan = (List<Kendaraan>) hasil[1];
+
+                    if (pelanggan.isEmpty() || kendaraan.isEmpty()) {
+                        pesanError("Belum ada pelanggan atau kendaraan tersedia.");
+                        return;
+                    }
+
+                    tampilkanDialogForm(pelanggan, kendaraan);
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException ex) {
+                    pesanError(ex.getCause().getMessage());
+                }
+            }
+        }.execute();
+    }
+
+    private void tampilkanDialogForm(
+            List<Pelanggan> pelanggan, List<Kendaraan> kendaraan) {
 
         JDialog dialog = new JDialog(
                 SwingUtilities.getWindowAncestor(this),
@@ -148,15 +186,15 @@ public class PanelPenyewaan extends JPanel {
 
         JTable tabel = new JTable(modelKendaraan);
         tabel.setRowHeight(26);
+        tabel.getTableHeader().setReorderingAllowed(false);
 
         JLabel lblTotal = new JLabel();
         lblTotal.setFont(Theme.FONT_BOLD);
 
-        // Hitung durasi dan total setiap ada perubahan
         Runnable hitung = () -> {
             try {
                 Penyewaan s = susun(1, txtSewa, txtKembali,
-                        modelKendaraan, kendaraan);
+                        modelKendaraan, kendaraan, false);
                 lblTotal.setText("Durasi: " + s.getDurasiHari()
                         + " hari    Total: Rp " + s.getTotal().toPlainString());
             } catch (IllegalArgumentException ex) {
@@ -166,19 +204,13 @@ public class PanelPenyewaan extends JPanel {
 
         DocumentListener pantau = new DocumentListener() {
             @Override
-            public void insertUpdate(DocumentEvent e) {
-                hitung.run();
-            }
+            public void insertUpdate(DocumentEvent e) { hitung.run(); }
 
             @Override
-            public void removeUpdate(DocumentEvent e) {
-                hitung.run();
-            }
+            public void removeUpdate(DocumentEvent e) { hitung.run(); }
 
             @Override
-            public void changedUpdate(DocumentEvent e) {
-                hitung.run();
-            }
+            public void changedUpdate(DocumentEvent e) { hitung.run(); }
         };
 
         txtSewa.getDocument().addDocumentListener(pantau);
@@ -190,23 +222,50 @@ public class PanelPenyewaan extends JPanel {
                 "Simpan", Theme.AMBER, Theme.AMBER, Theme.NAVY);
 
         btnSimpan.addActionListener(e -> {
+            Penyewaan penyewaan;
             try {
-                int idPelanggan = pelanggan
-                        .get(cbPelanggan.getSelectedIndex())
-                        .getIdPelanggan();
-
-                penyewaanDAO.simpan(susun(idPelanggan, txtSewa,
-                        txtKembali, modelKendaraan, kendaraan));
-
-                JOptionPane.showMessageDialog(
-                        dialog, "Penyewaan berhasil disimpan.");
-                dialog.dispose();
-                muatData();
-
-            } catch (IllegalArgumentException | SQLException ex) {
+                int idx = cbPelanggan.getSelectedIndex();
+                if (idx < 0) {
+                    throw new IllegalArgumentException("Pelanggan wajib dipilih.");
+                }
+                int idPelanggan = pelanggan.get(idx).getIdPelanggan();
+                penyewaan = susun(idPelanggan, txtSewa, txtKembali,
+                        modelKendaraan, kendaraan, true);
+            } catch (IllegalArgumentException ex) {
                 JOptionPane.showMessageDialog(dialog, ex.getMessage(),
-                        "Gagal", JOptionPane.ERROR_MESSAGE);
+                        "Validasi Gagal", JOptionPane.ERROR_MESSAGE);
+                return;
             }
+
+            btnSimpan.setEnabled(false);
+
+            new SwingWorker<Void, Void>() {
+                @Override
+                protected Void doInBackground() throws Exception {
+                    penyewaanDAO.simpan(penyewaan);
+                    return null;
+                }
+
+                @Override
+                protected void done() {
+                    btnSimpan.setEnabled(true);
+                    try {
+                        get();
+                        JOptionPane.showMessageDialog(
+                                dialog, "Penyewaan berhasil disimpan.");
+                        dialog.dispose();
+                        muatData();
+                    } catch (InterruptedException ex) {
+                        Thread.currentThread().interrupt();
+                    } catch (ExecutionException ex) {
+                        JOptionPane.showMessageDialog(
+                                dialog,
+                                ex.getCause().getMessage(),
+                                "Gagal",
+                                JOptionPane.ERROR_MESSAGE);
+                    }
+                }
+            }.execute();
         });
 
         JPanel form = new JPanel(new GridLayout(3, 2, 8, 8));
@@ -236,10 +295,9 @@ public class PanelPenyewaan extends JPanel {
         dialog.setVisible(true);
     }
 
-    /** Membuat objek Penyewaan dari isi form. */
     private Penyewaan susun(int idPelanggan, JTextField txtSewa,
             JTextField txtKembali, DefaultTableModel model,
-            List<Kendaraan> kendaraan) {
+            List<Kendaraan> kendaraan, boolean wajibPilihKendaraan) {
 
         String sewa = txtSewa.getText().trim();
         String kembali = txtKembali.getText().trim();
@@ -250,13 +308,31 @@ public class PanelPenyewaan extends JPanel {
                     "Format tanggal harus yyyy-MM-dd.");
         }
 
-        Penyewaan penyewaan = new Penyewaan(idPelanggan, idUser,
-                LocalDate.parse(sewa), LocalDate.parse(kembali));
+        LocalDate tglSewa = Validator.parseTanggal(sewa);
+        LocalDate tglKembali = Validator.parseTanggal(kembali);
+
+        if (wajibPilihKendaraan && !Validator.tidakDiMasaLalu(tglSewa)) {
+            throw new IllegalArgumentException(
+                    "Tanggal sewa tidak boleh sebelum hari ini.");
+        }
+
+        if (tglKembali.isBefore(tglSewa)) {
+            throw new IllegalArgumentException(
+                    "Tanggal rencana kembali tidak boleh sebelum tanggal sewa.");
+        }
+
+        Penyewaan penyewaan = new Penyewaan(
+                idPelanggan, idUser, tglSewa, tglKembali);
 
         for (int i = 0; i < model.getRowCount(); i++) {
             if (Boolean.TRUE.equals(model.getValueAt(i, 0))) {
                 penyewaan.tambahKendaraan(kendaraan.get(i));
             }
+        }
+
+        if (wajibPilihKendaraan && penyewaan.getDaftarDetail().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Pilih minimal satu kendaraan.");
         }
 
         return penyewaan;
